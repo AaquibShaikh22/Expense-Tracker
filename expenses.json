@@ -1,0 +1,57 @@
+[
+  {
+    "id": "srv-1797088792297-1",
+    "title": "Fresh Market & Kirana",
+    "amount": 1450,
+    "category": "food",
+    "paymentMethod": "upi",
+    "date": "2026-12-12",
+    "notes": "Imported via local REST API (GET)",
+    "createdAt": "2026-12-12T15:19:52.298Z",
+    "updatedAt": "2026-12-12T15:19:52.298Z"
+  },
+  {
+    "id": "srv-1797088792298-2",
+    "title": "Metro & Cab Commute",
+    "amount": 480,
+    "category": "transport",
+    "paymentMethod": "upi",
+    "date": "2026-12-10",
+    "notes": "Metro card recharge",
+    "createdAt": "2026-12-12T15:19:52.298Z",
+    "updatedAt": "2026-12-12T15:19:52.298Z"
+  },
+  {
+    "id": "srv-1797088792298-3",
+    "title": "Fiber Broadband & Power",
+    "amount": 2350,
+    "category": "housing",
+    "paymentMethod": "netbanking",
+    "date": "2026-12-08",
+    "notes": "Monthly utility bill",
+    "createdAt": "2026-12-12T15:19:52.298Z",
+    "updatedAt": "2026-12-12T15:19:52.298Z"
+  },
+  {
+    "id": "srv-1797088792298-4",
+    "title": "Running Shoes",
+    "amount": 2999,
+    "category": "health",
+    "paymentMethod": "card",
+    "date": "2026-12-06",
+    "notes": "Sports store",
+    "createdAt": "2026-12-12T15:19:52.298Z",
+    "updatedAt": "2026-12-12T15:19:52.298Z"
+  },
+  {
+    "id": "srv-1797088792298-5",
+    "title": "Movie Tickets & Snacks",
+    "amount": 680,
+    "category": "entertainment",
+    "paymentMethod": "cash",
+    "date": "2026-12-04",
+    "notes": "Weekend multiplex",
+    "createdAt": "2026-12-12T15:19:52.298Z",
+    "updatedAt": "2026-12-12T15:19:52.298Z"
+  }
+]

@@ -4,6 +4,7 @@ import {
   calculateDashboardTotals,
   calculateLast7DaysTrend,
   calculatePaymentBreakdown,
+  calculateSpendingInsights,
   convertFromINR,
   extractAvailableMonths,
   formatCompactCurrency,
@@ -41,6 +42,12 @@ export const dom = {
   budgetFill: document.getElementById("budget-fill"),
   budgetRemainingText: document.getElementById("budget-remaining-text"),
   budgetPercentText: document.getElementById("budget-percent-text"),
+
+  insightDailyAverage: document.getElementById("insight-daily-average"),
+  insightProjected: document.getElementById("insight-projected"),
+  insightLargest: document.getElementById("insight-largest"),
+  insightLargestMeta: document.getElementById("insight-largest-meta"),
+  insightStatus: document.getElementById("insight-status"),
 
   donutContainer: document.getElementById("category-donut-container"),
   categoryBreakdownList: document.getElementById("category-breakdown-list"),
@@ -97,6 +104,7 @@ export const dom = {
   filterPayment: document.getElementById("filter-payment"),
   filterMonth: document.getElementById("filter-month"),
   filterSort: document.getElementById("filter-sort"),
+  btnResetAllFilters: document.getElementById("btn-reset-all-filters"),
   listCountSubtitle: document.getElementById("list-count-subtitle"),
   expenseListContainer: document.getElementById("expense-list-container"),
 
@@ -329,7 +337,8 @@ export function renderKpisAndBudget(expenses, currency, rates, monthlyBudgetINR)
 
   if (stats.topCategory) {
     const topConverted = convertFromINR(stats.topCategory.totalINR, currency, rates);
-    dom.kpiTopCategory.textContent = stats.topCategory.label;
+    const topMeta = CATEGORIES[stats.topCategory.id] || CATEGORIES.other;
+    dom.kpiTopCategory.textContent = `${topMeta.emoji} ${stats.topCategory.label}`;
     dom.kpiTopCategoryMeta.textContent = `${formatCurrency(topConverted, currency)} total`;
   } else {
     dom.kpiTopCategory.textContent = "—";
@@ -370,6 +379,41 @@ export function renderKpisAndBudget(expenses, currency, rates, monthlyBudgetINR)
     diffINR >= 0
       ? `${formatCurrency(diffConverted, currency)} remaining this month`
       : `Exceeded budget by ${formatCurrency(diffConverted, currency)}`;
+}
+
+/**
+ * Render monthly pace and standout spending insights.
+ * @param {Array<object>} expenses
+ * @param {string} currency
+ * @param {Record<string, number>} rates
+ * @param {number} monthlyBudgetINR
+ */
+export function renderSpendingInsights(expenses, currency, rates, monthlyBudgetINR) {
+  const insights = calculateSpendingInsights(expenses, monthlyBudgetINR);
+
+  dom.insightDailyAverage.textContent = formatCurrency(
+    convertFromINR(insights.monthlyDailyAverageINR, currency, rates),
+    currency
+  );
+  dom.insightProjected.textContent = formatCurrency(
+    convertFromINR(insights.projectedINR, currency, rates),
+    currency
+  );
+
+  if (insights.largestExpense) {
+    dom.insightLargest.textContent = formatCurrency(
+      convertFromINR(insights.largestExpense.amount, currency, rates),
+      currency
+    );
+    dom.insightLargestMeta.textContent = insights.largestExpense.title;
+  } else {
+    dom.insightLargest.textContent = formatCurrency(0, currency);
+    dom.insightLargestMeta.textContent = "No expenses this month";
+  }
+
+  dom.insightStatus.textContent = insights.status;
+  dom.insightStatus.dataset.state =
+    insights.projectedINR >= monthlyBudgetINR ? "warning" : "healthy";
 }
 
 /**
@@ -486,7 +530,8 @@ export function renderCategorySummary(expenses, currency, rates, activeCategoryF
     dot.style.backgroundColor = row.color;
 
     const labelText = document.createElement("span");
-    labelText.textContent = `${row.label} (${row.count})`;
+    const categoryMeta = CATEGORIES[row.id] || CATEGORIES.other;
+    labelText.textContent = `${categoryMeta.emoji} ${row.label} (${row.count})`;
 
     nameSpan.append(dot, labelText);
 
@@ -604,7 +649,7 @@ export function renderTrendAndPayments(expenses, currency, rates, activeFilters 
     const amtConverted = convertFromINR(row.totalINR, currency, rates);
 
     const nameEl = document.createElement("span");
-    nameEl.textContent = `${row.label}:`;
+    nameEl.textContent = `${row.emoji} ${row.label}:`;
     const valEl = document.createElement("strong");
     valEl.textContent = formatCompactCurrency(amtConverted, currency);
 
@@ -740,7 +785,7 @@ export function renderExpenseList(visibleExpenses, totalCount, currency, rates) 
     const badge = document.createElement("div");
     badge.className = "expense-badge";
     badge.style.backgroundColor = cat.color;
-    badge.textContent = cat.short;
+    badge.textContent = cat.emoji;
 
     const info = document.createElement("div");
     info.className = "expense-info";
@@ -754,11 +799,11 @@ export function renderExpenseList(visibleExpenses, totalCount, currency, rates) 
 
     const chip = document.createElement("span");
     chip.className = "category-chip";
-    chip.textContent = cat.label;
+    chip.textContent = `${cat.emoji} ${cat.label}`;
 
     const payChip = document.createElement("span");
     payChip.className = "payment-chip";
-    payChip.textContent = pay.label;
+    payChip.textContent = `${pay.emoji} ${pay.label}`;
 
     const dateSpan = document.createElement("span");
     dateSpan.textContent = formatDisplayDate(expense.date);
@@ -941,7 +986,7 @@ export function renderRecurringBills(bills, expenses, currency, rates) {
 
     const meta = document.createElement("div");
     meta.className = "recurring-meta";
-    meta.textContent = `${formatCurrency(converted, currency)} · Day ${bill.dueDay} · ${cat.label} (${pay.label})`;
+    meta.textContent = `${formatCurrency(converted, currency)} · Day ${bill.dueDay} · ${cat.emoji} ${cat.label} · ${pay.emoji} ${pay.label}`;
 
     info.append(title, meta);
 

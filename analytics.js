@@ -160,6 +160,47 @@ export function calculateDashboardTotals(expenses) {
 }
 
 /**
+ * Compute monthly pace and standout expense insights.
+ * @param {Array<object>} expenses
+ * @param {number} monthlyBudgetINR
+ */
+export function calculateSpendingInsights(expenses, monthlyBudgetINR) {
+  const now = new Date();
+  const year = now.getFullYear();
+  const monthIndex = now.getMonth();
+  const monthKey = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
+  const elapsedDays = now.getDate();
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const monthExpenses = expenses.filter((expense) => expense.date?.startsWith(monthKey));
+  const monthTotalINR = monthExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const projectedINR = elapsedDays > 0 ? (monthTotalINR / elapsedDays) * daysInMonth : 0;
+  const largestExpense = monthExpenses.reduce(
+    (largest, expense) => (!largest || expense.amount > largest.amount ? expense : largest),
+    null
+  );
+
+  let status = "Your spending is pacing comfortably.";
+  if (monthlyBudgetINR > 0) {
+    const projectedRatio = projectedINR / monthlyBudgetINR;
+    if (projectedRatio >= 1) {
+      status = "At this pace, you may exceed the monthly budget.";
+    } else if (projectedRatio >= 0.75) {
+      status = "Spending is approaching the monthly limit.";
+    }
+  }
+
+  return {
+    monthTotalINR,
+    monthlyDailyAverageINR: elapsedDays > 0 ? monthTotalINR / elapsedDays : 0,
+    projectedINR,
+    largestExpense,
+    elapsedDays,
+    daysInMonth,
+    status,
+  };
+}
+
+/**
  * Compute category-wise spending breakdown sorted descending by spend.
  * @param {Array<object>} expenses
  * @returns {Array<{ id: string, label: string, color: string, totalINR: number, count: number, percentage: number }>}
@@ -239,7 +280,7 @@ export function calculatePaymentBreakdown(expenses) {
   for (const [id, meta] of Object.entries(PAYMENT_METHODS)) {
     const stats = map.get(id) || { totalINR: 0, count: 0 };
     if (stats.count > 0) {
-      result.push({ id, label: meta.label, totalINR: stats.totalINR, count: stats.count });
+      result.push({ id, label: meta.label, emoji: meta.emoji, totalINR: stats.totalINR, count: stats.count });
     }
   }
   result.sort((a, b) => b.totalINR - a.totalINR);

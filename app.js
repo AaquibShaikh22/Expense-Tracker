@@ -37,6 +37,7 @@ import {
   renderMonthFilterOptions,
   renderRatesPanel,
   renderRecurringBills,
+  renderSpendingInsights,
   renderTrendAndPayments,
   setFieldError,
   setSyncStatus,
@@ -107,6 +108,12 @@ function persistSettings() {
  */
 function renderAll() {
   renderKpisAndBudget(
+    state.expenses,
+    state.displayCurrency,
+    state.ratesApi.rates,
+    state.monthlyBudgetINR
+  );
+  renderSpendingInsights(
     state.expenses,
     state.displayCurrency,
     state.ratesApi.rates,
@@ -718,6 +725,21 @@ function bindEvents() {
 
   dom.filterSort.addEventListener("change", (event) => {
     state.filters.sort = event.target.value;
+    renderAll();
+  });
+
+  dom.btnResetAllFilters.addEventListener("click", () => {
+    state.filters.search = "";
+    state.filters.category = "all";
+    state.filters.payment = "all";
+    state.filters.date = "all";
+    state.filters.month = "all";
+    state.filters.sort = "date-desc";
+    dom.filterSearch.value = "";
+    dom.filterCategory.value = "all";
+    dom.filterPayment.value = "all";
+    dom.filterMonth.value = "all";
+    dom.filterSort.value = "date-desc";
     renderAll();
   });
 

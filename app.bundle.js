@@ -21,21 +21,21 @@ const STORAGE_KEYS = {
 };
 
 const PAYMENT_METHODS = {
-  upi: { id: "upi", label: "UPI" },
-  cash: { id: "cash", label: "Cash" },
-  card: { id: "card", label: "Card" },
-  netbanking: { id: "netbanking", label: "Net Banking" },
+  upi: { id: "upi", label: "UPI", emoji: "📱" },
+  cash: { id: "cash", label: "Cash", emoji: "💵" },
+  card: { id: "card", label: "Card", emoji: "💳" },
+  netbanking: { id: "netbanking", label: "Net Banking", emoji: "🏦" },
 };
 
 const CATEGORIES = {
-  food: { id: "food", label: "Food & Dining", color: "#38bdf8", short: "FD" },
-  transport: { id: "transport", label: "Transport", color: "#2dd4bf", short: "TR" },
-  housing: { id: "housing", label: "Housing & Utilities", color: "#a78bfa", short: "HU" },
-  shopping: { id: "shopping", label: "Shopping", color: "#f472b6", short: "SH" },
-  entertainment: { id: "entertainment", label: "Entertainment", color: "#fb923c", short: "EN" },
-  health: { id: "health", label: "Health & Fitness", color: "#4ade80", short: "HF" },
-  travel: { id: "travel", label: "Travel", color: "#facc15", short: "TV" },
-  other: { id: "other", label: "Other", color: "#94a3b8", short: "OT" },
+  food: { id: "food", label: "Food & Dining", color: "#38bdf8", short: "FD", emoji: "🍜" },
+  transport: { id: "transport", label: "Transport", color: "#2dd4bf", short: "TR", emoji: "🚌" },
+  housing: { id: "housing", label: "Housing & Utilities", color: "#a78bfa", short: "HU", emoji: "🏠" },
+  shopping: { id: "shopping", label: "Shopping", color: "#f472b6", short: "SH", emoji: "🛍️" },
+  entertainment: { id: "entertainment", label: "Entertainment", color: "#fb923c", short: "EN", emoji: "🎬" },
+  health: { id: "health", label: "Health & Fitness", color: "#4ade80", short: "HF", emoji: "💪" },
+  travel: { id: "travel", label: "Travel", color: "#facc15", short: "TV", emoji: "✈️" },
+  other: { id: "other", label: "Other", color: "#94a3b8", short: "OT", emoji: "✨" },
 };
 
 const CURRENCIES = {
@@ -721,6 +721,47 @@ function calculateDashboardTotals(expenses) {
 }
 
 /**
+ * Compute monthly pace and standout expense insights.
+ * @param {Array<object>} expenses
+ * @param {number} monthlyBudgetINR
+ */
+function calculateSpendingInsights(expenses, monthlyBudgetINR) {
+  const now = new Date();
+  const year = now.getFullYear();
+  const monthIndex = now.getMonth();
+  const monthKey = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
+  const elapsedDays = now.getDate();
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const monthExpenses = expenses.filter((expense) => expense.date?.startsWith(monthKey));
+  const monthTotalINR = monthExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const projectedINR = elapsedDays > 0 ? (monthTotalINR / elapsedDays) * daysInMonth : 0;
+  const largestExpense = monthExpenses.reduce(
+    (largest, expense) => (!largest || expense.amount > largest.amount ? expense : largest),
+    null
+  );
+
+  let status = "Your spending is pacing comfortably.";
+  if (monthlyBudgetINR > 0) {
+    const projectedRatio = projectedINR / monthlyBudgetINR;
+    if (projectedRatio >= 1) {
+      status = "At this pace, you may exceed the monthly budget.";
+    } else if (projectedRatio >= 0.75) {
+      status = "Spending is approaching the monthly limit.";
+    }
+  }
+
+  return {
+    monthTotalINR,
+    monthlyDailyAverageINR: elapsedDays > 0 ? monthTotalINR / elapsedDays : 0,
+    projectedINR,
+    largestExpense,
+    elapsedDays,
+    daysInMonth,
+    status,
+  };
+}
+
+/**
  * Compute category-wise spending breakdown sorted descending by spend.
  * @param {Array<object>} expenses
  * @returns {Array<{ id: string, label: string, color: string, totalINR: number, count: number, percentage: number }>}
@@ -800,7 +841,7 @@ function calculatePaymentBreakdown(expenses) {
   for (const [id, meta] of Object.entries(PAYMENT_METHODS)) {
     const stats = map.get(id) || { totalINR: 0, count: 0 };
     if (stats.count > 0) {
-      result.push({ id, label: meta.label, totalINR: stats.totalINR, count: stats.count });
+      result.push({ id, label: meta.label, emoji: meta.emoji, totalINR: stats.totalINR, count: stats.count });
     }
   }
   result.sort((a, b) => b.totalINR - a.totalINR);
@@ -1211,6 +1252,12 @@ const dom = {
   budgetRemainingText: document.getElementById("budget-remaining-text"),
   budgetPercentText: document.getElementById("budget-percent-text"),
 
+  insightDailyAverage: document.getElementById("insight-daily-average"),
+  insightProjected: document.getElementById("insight-projected"),
+  insightLargest: document.getElementById("insight-largest"),
+  insightLargestMeta: document.getElementById("insight-largest-meta"),
+  insightStatus: document.getElementById("insight-status"),
+
   donutContainer: document.getElementById("category-donut-container"),
   categoryBreakdownList: document.getElementById("category-breakdown-list"),
   btnResetCategoryFilter: document.getElementById("btn-reset-category-filter"),
@@ -1266,6 +1313,7 @@ const dom = {
   filterPayment: document.getElementById("filter-payment"),
   filterMonth: document.getElementById("filter-month"),
   filterSort: document.getElementById("filter-sort"),
+  btnResetAllFilters: document.getElementById("btn-reset-all-filters"),
   listCountSubtitle: document.getElementById("list-count-subtitle"),
   expenseListContainer: document.getElementById("expense-list-container"),
 
@@ -1498,7 +1546,8 @@ function renderKpisAndBudget(expenses, currency, rates, monthlyBudgetINR) {
 
   if (stats.topCategory) {
     const topConverted = convertFromINR(stats.topCategory.totalINR, currency, rates);
-    dom.kpiTopCategory.textContent = stats.topCategory.label;
+    const topMeta = CATEGORIES[stats.topCategory.id] || CATEGORIES.other;
+    dom.kpiTopCategory.textContent = `${topMeta.emoji} ${stats.topCategory.label}`;
     dom.kpiTopCategoryMeta.textContent = `${formatCurrency(topConverted, currency)} total`;
   } else {
     dom.kpiTopCategory.textContent = "—";
@@ -1539,6 +1588,41 @@ function renderKpisAndBudget(expenses, currency, rates, monthlyBudgetINR) {
     diffINR >= 0
       ? `${formatCurrency(diffConverted, currency)} remaining this month`
       : `Exceeded budget by ${formatCurrency(diffConverted, currency)}`;
+}
+
+/**
+ * Render monthly pace and standout spending insights.
+ * @param {Array<object>} expenses
+ * @param {string} currency
+ * @param {Record<string, number>} rates
+ * @param {number} monthlyBudgetINR
+ */
+function renderSpendingInsights(expenses, currency, rates, monthlyBudgetINR) {
+  const insights = calculateSpendingInsights(expenses, monthlyBudgetINR);
+
+  dom.insightDailyAverage.textContent = formatCurrency(
+    convertFromINR(insights.monthlyDailyAverageINR, currency, rates),
+    currency
+  );
+  dom.insightProjected.textContent = formatCurrency(
+    convertFromINR(insights.projectedINR, currency, rates),
+    currency
+  );
+
+  if (insights.largestExpense) {
+    dom.insightLargest.textContent = formatCurrency(
+      convertFromINR(insights.largestExpense.amount, currency, rates),
+      currency
+    );
+    dom.insightLargestMeta.textContent = insights.largestExpense.title;
+  } else {
+    dom.insightLargest.textContent = formatCurrency(0, currency);
+    dom.insightLargestMeta.textContent = "No expenses this month";
+  }
+
+  dom.insightStatus.textContent = insights.status;
+  dom.insightStatus.dataset.state =
+    insights.projectedINR >= monthlyBudgetINR ? "warning" : "healthy";
 }
 
 /**
@@ -1655,7 +1739,8 @@ function renderCategorySummary(expenses, currency, rates, activeCategoryFilter) 
     dot.style.backgroundColor = row.color;
 
     const labelText = document.createElement("span");
-    labelText.textContent = `${row.label} (${row.count})`;
+    const categoryMeta = CATEGORIES[row.id] || CATEGORIES.other;
+    labelText.textContent = `${categoryMeta.emoji} ${row.label} (${row.count})`;
 
     nameSpan.append(dot, labelText);
 
@@ -1773,7 +1858,7 @@ function renderTrendAndPayments(expenses, currency, rates, activeFilters = { dat
     const amtConverted = convertFromINR(row.totalINR, currency, rates);
 
     const nameEl = document.createElement("span");
-    nameEl.textContent = `${row.label}:`;
+    nameEl.textContent = `${row.emoji} ${row.label}:`;
     const valEl = document.createElement("strong");
     valEl.textContent = formatCompactCurrency(amtConverted, currency);
 
@@ -1909,7 +1994,7 @@ function renderExpenseList(visibleExpenses, totalCount, currency, rates) {
     const badge = document.createElement("div");
     badge.className = "expense-badge";
     badge.style.backgroundColor = cat.color;
-    badge.textContent = cat.short;
+    badge.textContent = cat.emoji;
 
     const info = document.createElement("div");
     info.className = "expense-info";
@@ -1923,11 +2008,11 @@ function renderExpenseList(visibleExpenses, totalCount, currency, rates) {
 
     const chip = document.createElement("span");
     chip.className = "category-chip";
-    chip.textContent = cat.label;
+    chip.textContent = `${cat.emoji} ${cat.label}`;
 
     const payChip = document.createElement("span");
     payChip.className = "payment-chip";
-    payChip.textContent = pay.label;
+    payChip.textContent = `${pay.emoji} ${pay.label}`;
 
     const dateSpan = document.createElement("span");
     dateSpan.textContent = formatDisplayDate(expense.date);
@@ -2110,7 +2195,7 @@ function renderRecurringBills(bills, expenses, currency, rates) {
 
     const meta = document.createElement("div");
     meta.className = "recurring-meta";
-    meta.textContent = `${formatCurrency(converted, currency)} · Day ${bill.dueDay} · ${cat.label} (${pay.label})`;
+    meta.textContent = `${formatCurrency(converted, currency)} · Day ${bill.dueDay} · ${cat.emoji} ${cat.label} · ${pay.emoji} ${pay.label}`;
 
     info.append(title, meta);
 
@@ -2228,6 +2313,12 @@ function persistSettings() {
  */
 function renderAll() {
   renderKpisAndBudget(
+    state.expenses,
+    state.displayCurrency,
+    state.ratesApi.rates,
+    state.monthlyBudgetINR
+  );
+  renderSpendingInsights(
     state.expenses,
     state.displayCurrency,
     state.ratesApi.rates,
@@ -2839,6 +2930,21 @@ function bindEvents() {
 
   dom.filterSort.addEventListener("change", (event) => {
     state.filters.sort = event.target.value;
+    renderAll();
+  });
+
+  dom.btnResetAllFilters.addEventListener("click", () => {
+    state.filters.search = "";
+    state.filters.category = "all";
+    state.filters.payment = "all";
+    state.filters.date = "all";
+    state.filters.month = "all";
+    state.filters.sort = "date-desc";
+    dom.filterSearch.value = "";
+    dom.filterCategory.value = "all";
+    dom.filterPayment.value = "all";
+    dom.filterMonth.value = "all";
+    dom.filterSort.value = "date-desc";
     renderAll();
   });
 

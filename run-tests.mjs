@@ -5,8 +5,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const cwd = process.cwd();
-const validationMod = await import(pathToFileURL(path.join(cwd, "js", "validation.js")).href);
-const analyticsMod = await import(pathToFileURL(path.join(cwd, "js", "analytics.js")).href);
+const validationMod = await import(pathToFileURL(path.join(cwd, "validation.js")).href);
+const analyticsMod = await import(pathToFileURL(path.join(cwd, "analytics.js")).href);
 
 // 1. Validation tests
 const badForm = validationMod.validateExpenseForm({
@@ -100,7 +100,7 @@ console.log("Unit assertions passed.");
 
 // 3. Server & REST API tests
 const testPort = "3457";
-const dataDir = path.join(cwd, "data");
+const dataDir = cwd;
 const dataFile = path.join(dataDir, "expenses.json");
 const hadDataFile = fs.existsSync(dataFile);
 const originalData = hadDataFile ? fs.readFileSync(dataFile, "utf8") : null;
@@ -194,6 +194,5 @@ try {
     fs.writeFileSync(dataFile, originalData, "utf8");
   } else {
     if (fs.existsSync(dataFile)) fs.unlinkSync(dataFile);
-    if (fs.existsSync(dataDir) && fs.readdirSync(dataDir).length === 0) fs.rmdirSync(dataDir);
   }
 }

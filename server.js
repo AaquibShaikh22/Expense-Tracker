@@ -4,8 +4,8 @@ const path = require("path");
 
 const PORT = Number(process.env.PORT) || 3000;
 const ROOT_DIR = __dirname;
-const DATA_DIR = path.join(ROOT_DIR, "data");
-const DATA_FILE = path.join(DATA_DIR, "expenses.json");
+const DATA_DIR = ROOT_DIR;
+const DATA_FILE = path.join(ROOT_DIR, "expenses.json");
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",

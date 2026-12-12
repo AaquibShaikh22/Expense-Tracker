@@ -5,8 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "build:fallback": "node scripts/build-bundle.mjs",
-    "test": "node tests/run-tests.mjs"
+    "build:fallback": "node build-bundle.mjs",
+    "test": "node run-tests.mjs"
   },
   "license": "MIT"
 }

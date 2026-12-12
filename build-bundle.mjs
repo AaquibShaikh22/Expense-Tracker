@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const jsDir = path.join(process.cwd(), "js");
+const jsDir = process.cwd();
 const order = [
   "config.js",
   "validation.js",
@@ -31,4 +31,4 @@ for (const file of order) {
 parts.push("})();\n");
 
 fs.writeFileSync(path.join(jsDir, "app.bundle.js"), parts.join("\n\n"), "utf8");
-console.log("Built js/app.bundle.js successfully.");
+console.log("Built app.bundle.js successfully.");

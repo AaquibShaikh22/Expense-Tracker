@@ -13,21 +13,21 @@ export const STORAGE_KEYS = {
 };
 
 export const PAYMENT_METHODS = {
-  upi: { id: "upi", label: "UPI" },
-  cash: { id: "cash", label: "Cash" },
-  card: { id: "card", label: "Card" },
-  netbanking: { id: "netbanking", label: "Net Banking" },
+  upi: { id: "upi", label: "UPI", emoji: "📱" },
+  cash: { id: "cash", label: "Cash", emoji: "💵" },
+  card: { id: "card", label: "Card", emoji: "💳" },
+  netbanking: { id: "netbanking", label: "Net Banking", emoji: "🏦" },
 };
 
 export const CATEGORIES = {
-  food: { id: "food", label: "Food & Dining", color: "#38bdf8", short: "FD" },
-  transport: { id: "transport", label: "Transport", color: "#2dd4bf", short: "TR" },
-  housing: { id: "housing", label: "Housing & Utilities", color: "#a78bfa", short: "HU" },
-  shopping: { id: "shopping", label: "Shopping", color: "#f472b6", short: "SH" },
-  entertainment: { id: "entertainment", label: "Entertainment", color: "#fb923c", short: "EN" },
-  health: { id: "health", label: "Health & Fitness", color: "#4ade80", short: "HF" },
-  travel: { id: "travel", label: "Travel", color: "#facc15", short: "TV" },
-  other: { id: "other", label: "Other", color: "#94a3b8", short: "OT" },
+  food: { id: "food", label: "Food & Dining", color: "#38bdf8", short: "FD", emoji: "🍜" },
+  transport: { id: "transport", label: "Transport", color: "#2dd4bf", short: "TR", emoji: "🚌" },
+  housing: { id: "housing", label: "Housing & Utilities", color: "#a78bfa", short: "HU", emoji: "🏠" },
+  shopping: { id: "shopping", label: "Shopping", color: "#f472b6", short: "SH", emoji: "🛍️" },
+  entertainment: { id: "entertainment", label: "Entertainment", color: "#fb923c", short: "EN", emoji: "🎬" },
+  health: { id: "health", label: "Health & Fitness", color: "#4ade80", short: "HF", emoji: "💪" },
+  travel: { id: "travel", label: "Travel", color: "#facc15", short: "TV", emoji: "✈️" },
+  other: { id: "other", label: "Other", color: "#94a3b8", short: "OT", emoji: "✨" },
 };
 
 export const CURRENCIES = {
