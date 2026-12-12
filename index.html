@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="aurora" data-budget-state="healthy">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpendWise — Interactive Expense Tracker</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-logo" aria-hidden="true">₹</div>
+        <div>
+          <h1>SpendWise</h1>
+          <p class="brand-subtitle">Smart Daily Expense Tracker &amp; Budget Dashboard</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="currency-control">
+          <label for="theme-selector">Theme</label>
+          <select id="theme-selector" name="theme" aria-label="Select color theme">
+            <option value="aurora" selected>Aurora Dynamic</option>
+            <option value="midnight">Obsidian &amp; Mint Gold</option>
+            <option value="paper">Warm Alabaster &amp; Sage</option>
+            <option value="ocean">Graphite &amp; Violet</option>
+          </select>
+        </div>
+
+        <div class="currency-control">
+          <label for="display-currency">Currency</label>
+          <select id="display-currency" name="displayCurrency" aria-label="Select display currency">
+            <option value="INR" selected>INR (₹)</option>
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="GBP">GBP (£)</option>
+            <option value="JPY">JPY (¥)</option>
+            <option value="CAD">CAD (C$)</option>
+          </select>
+        </div>
+
+        <button type="button" id="btn-import-api" class="btn btn-secondary">
+          Fetch Sample Data (GET)
+        </button>
+        <button type="button" id="btn-clear-all" class="btn btn-ghost-danger">
+          Clear All
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Dashboard Summary Section -->
+      <section class="dashboard-section" aria-labelledby="dashboard-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="dashboard-heading">Spending Dashboard</h2>
+            <p class="section-subtitle">Real-time totals, monthly budget progress, 7-day trend, and live API rates</p>
+          </div>
+          <div id="sync-status-pill" class="status-pill status-idle" role="status" aria-live="polite">
+            <span class="status-dot"></span>
+            <span id="sync-status-text">Local Storage Ready</span>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <div class="kpi-label">Total Spending</div>
+            <div class="kpi-value" id="kpi-total">₹0.00</div>
+            <div class="kpi-meta" id="kpi-total-meta">0 expenses recorded</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-label">This Month</div>
+            <div class="kpi-value" id="kpi-month">₹0.00</div>
+            <div class="kpi-meta" id="kpi-month-meta">0 entries this month</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-label">Today's Spend</div>
+            <div class="kpi-value" id="kpi-today">₹0.00</div>
+            <div class="kpi-meta" id="kpi-today-meta">Average ₹0.00 / entry</div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-label">Top Category</div>
+            <div class="kpi-value kpi-value-sm" id="kpi-top-category">—</div>
+            <div class="kpi-meta" id="kpi-top-category-meta">No spending yet</div>
+          </article>
+        </div>
+
+        <!-- Monthly Budget Goal Tracker -->
+        <article class="panel budget-panel" aria-label="Monthly budget tracker">
+          <div class="budget-header">
+            <div class="budget-title-group">
+              <h3>Monthly Budget Goal</h3>
+              <span id="budget-status-badge" class="budget-badge is-healthy">On Track</span>
+            </div>
+            <div class="budget-metrics">
+              <span id="budget-summary-text">₹0.00 spent of ₹25,000.00</span>
+              <button type="button" id="btn-edit-budget" class="btn btn-sm btn-secondary">
+                Set Budget
+              </button>
+            </div>
+          </div>
+
+          <div class="budget-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="budget-progressbar">
+            <div class="budget-fill is-healthy" id="budget-fill" style="width: 0%"></div>
+          </div>
+
+          <div class="budget-footer">
+            <span id="budget-remaining-text">₹25,000.00 remaining this month</span>
+            <span id="budget-percent-text">0.0% used</span>
+          </div>
+        </article>
+
+        <!-- Dashboard Panels: Category Summary, 7-Day Trend, Live API -->
+        <div class="dashboard-panels">
+          <!-- Category-wise Summary -->
+          <article class="panel category-panel">
+            <div class="panel-header">
+              <div>
+                <h3>Category-wise Summary</h3>
+                <p class="panel-subtitle">Click a category to filter expenses</p>
+              </div>
+              <button type="button" id="btn-reset-category-filter" class="btn-link hidden">
+                Show all
+              </button>
+            </div>
+
+            <div class="category-summary-layout">
+              <div class="donut-wrapper" id="category-donut-container">
+                <!-- SVG donut chart rendered dynamically -->
+              </div>
+              <ul class="category-breakdown-list" id="category-breakdown-list">
+                <!-- Category rows rendered dynamically -->
+              </ul>
+            </div>
+          </article>
+
+          <!-- 7-Day Spending Trend & Payment Split -->
+          <article class="panel trend-panel">
+            <div class="panel-header">
+              <div>
+                <h3>Last 7 Days Trend</h3>
+                <p class="panel-subtitle" id="trend-subtitle">Click a bar to filter by day</p>
+              </div>
+              <div class="trend-header-actions">
+                <button type="button" id="btn-reset-day-filter" class="btn-link hidden">All days</button>
+                <span class="http-badge" id="trend-peak-badge">Peak: ₹0</span>
+              </div>
+            </div>
+
+            <div class="trend-chart" id="trend-chart-container" aria-label="7-day spending bar chart">
+              <!-- Bars rendered dynamically -->
+            </div>
+
+            <div class="payment-split-box">
+              <div class="payment-split-title">By Payment Mode</div>
+              <div class="payment-pills" id="payment-summary-pills">
+                <!-- Payment mode chips rendered dynamically -->
+              </div>
+            </div>
+          </article>
+
+          <!-- Live API Integration Panel -->
+          <article class="panel api-panel">
+            <div class="panel-header">
+              <div>
+                <h3>Live API &amp; Currency Rates</h3>
+                <p class="panel-subtitle" id="api-source-subtitle">Fetching live exchange rates via Fetch API</p>
+              </div>
+              <button type="button" id="btn-refresh-rates" class="btn btn-sm btn-secondary">
+                Refresh
+              </button>
+            </div>
+
+            <!-- Loading State -->
+            <div id="api-loading-state" class="api-state api-loading hidden" role="status">
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Fetching live exchange rates...</span>
+            </div>
+
+            <!-- Error State -->
+            <div id="api-error-state" class="api-state api-error hidden" role="alert">
+              <div class="api-error-content">
+                <strong>Unable to load live rates</strong>
+                <p id="api-error-message">Network request failed.</p>
+              </div>
+              <button type="button" id="btn-retry-rates" class="btn btn-sm btn-danger">
+                Retry
+              </button>
+            </div>
+
+            <!-- Success / Rates Grid -->
+            <div id="api-rates-content" class="api-rates-content">
+              <div class="rates-grid" id="rates-grid">
+                <!-- Exchange rate cards rendered dynamically -->
+              </div>
+              <div class="api-meta-footer">
+                <span id="rates-updated-at">Rates not loaded yet</span>
+                <span id="rates-http-badge" class="http-badge">HTTP —</span>
+              </div>
+            </div>
+
+            <!-- Remote REST Sync Log -->
+            <div class="api-sync-box">
+              <div class="api-sync-header">
+                <span class="api-sync-title">REST Sync (GET/POST/PUT/DELETE)</span>
+                <span id="api-backend-mode" class="mode-badge">Detecting API...</span>
+              </div>
+              <p class="api-sync-desc" id="api-sync-last-log">
+                Add, edit, or delete expenses to sync JSON over HTTP, or click "Fetch Sample Data (GET)".
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Workspace Grid: Add Expense Form + Recurring Bills + Expense List -->
+      <section class="workspace-grid" aria-label="Manage expenses">
+        <div class="sidebar-stack">
+          <!-- Expense Entry Form -->
+          <aside class="panel form-panel" aria-labelledby="form-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="form-heading">Add Expense</h2>
+              <p class="panel-subtitle">Amounts are stored in INR (₹) and converted for display</p>
+            </div>
+          </div>
+
+          <!-- Quick-Add Presets -->
+          <div class="presets-box" aria-label="Quick expense presets">
+            <span class="presets-label">Quick Fill:</span>
+            <div class="presets-chips" id="quick-presets">
+              <button type="button" class="preset-chip" data-title="Chai &amp; Snacks" data-amount="40" data-category="food" data-payment="upi">☕ Chai ₹40</button>
+              <button type="button" class="preset-chip" data-title="Auto / Metro Ride" data-amount="60" data-category="transport" data-payment="upi">🛺 Auto ₹60</button>
+              <button type="button" class="preset-chip" data-title="Lunch Meal" data-amount="180" data-category="food" data-payment="upi">🍛 Lunch ₹180</button>
+              <button type="button" class="preset-chip" data-title="Daily Groceries" data-amount="500" data-category="food" data-payment="card">🛒 Groceries ₹500</button>
+            </div>
+          </div>
+
+          <form id="expense-form" novalidate>
+            <div class="form-group">
+              <label for="expense-title">Description <span class="required-mark">*</span></label>
+              <input
+                type="text"
+                id="expense-title"
+                name="title"
+                placeholder="e.g., Kirana groceries, Metro pass"
+                maxlength="60"
+                autocomplete="off"
+                required
+              />
+              <p class="field-error" id="error-title" role="alert"></p>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="expense-amount">Amount (INR ₹) <span class="required-mark">*</span></label>
+                <input
+                  type="number"
+                  id="expense-amount"
+                  name="amount"
+                  placeholder="0.00"
+                  step="0.01"
+                  min="0.01"
+                  max="10000000"
+                  required
+                />
+                <p class="field-error" id="error-amount" role="alert"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="expense-date">Date <span class="required-mark">*</span></label>
+                <input type="date" id="expense-date" name="date" required />
+                <p class="field-error" id="error-date" role="alert"></p>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="expense-category">Category <span class="required-mark">*</span></label>
+                <select id="expense-category" name="category" required>
+                  <option value="">Select category</option>
+                  <option value="food">Food &amp; Dining</option>
+                  <option value="transport">Transport</option>
+                  <option value="housing">Housing &amp; Utilities</option>
+                  <option value="shopping">Shopping</option>
+                  <option value="entertainment">Entertainment</option>
+                  <option value="health">Health &amp; Fitness</option>
+                  <option value="travel">Travel</option>
+                  <option value="other">Other</option>
+                </select>
+                <p class="field-error" id="error-category" role="alert"></p>
+              </div>
+
+              <div class="form-group">
+                <label for="expense-payment">Payment Mode <span class="required-mark">*</span></label>
+                <select id="expense-payment" name="paymentMethod" required>
+                  <option value="upi">UPI</option>
+                  <option value="cash">Cash</option>
+                  <option value="card">Card</option>
+                  <option value="netbanking">Net Banking</option>
+                </select>
+                <p class="field-error" id="error-payment" role="alert"></p>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="expense-notes">Notes <span class="optional-label">(optional)</span></label>
+              <textarea
+                id="expense-notes"
+                name="notes"
+                rows="2"
+                maxlength="160"
+                placeholder="Merchant, split info, or short memo"
+              ></textarea>
+              <p class="field-error" id="error-notes" role="alert"></p>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="btn-submit-expense" class="btn btn-primary btn-block">
+                Add Expense
+              </button>
+              <button type="reset" id="btn-reset-form" class="btn btn-secondary">
+                Reset
+              </button>
+            </div>
+          </form>
+        </aside>
+
+          <!-- Recurring Bills & Subscriptions -->
+          <section class="panel recurring-panel" aria-labelledby="recurring-heading">
+            <div class="panel-header">
+              <div>
+                <h2 id="recurring-heading">Recurring Bills</h2>
+                <p class="panel-subtitle">Fixed monthly subscriptions &amp; 1-click logging</p>
+              </div>
+              <button type="button" id="btn-open-recurring" class="btn btn-sm btn-secondary">
+                + Add Bill
+              </button>
+            </div>
+            <ul id="recurring-list" class="recurring-list">
+              <!-- Recurring bills rendered dynamically -->
+            </ul>
+          </section>
+        </div>
+
+        <!-- Expense List & Filters -->
+        <section class="panel list-panel" aria-labelledby="list-heading">
+          <div class="panel-header list-panel-header">
+            <div>
+              <h2 id="list-heading">Expenses</h2>
+              <p class="panel-subtitle" id="list-count-subtitle">Showing 0 expenses</p>
+            </div>
+            <div class="list-header-actions">
+              <button type="button" id="btn-export-csv" class="btn btn-sm btn-secondary">
+                Export CSV
+              </button>
+              <button type="button" id="btn-export-json" class="btn btn-sm btn-secondary">
+                Backup JSON
+              </button>
+              <button type="button" id="btn-import-json" class="btn btn-sm btn-secondary">
+                Restore JSON
+              </button>
+              <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" />
+            </div>
+          </div>
+
+          <div class="filters-bar">
+            <div class="filter-search">
+              <input
+                type="search"
+                id="filter-search"
+                placeholder="Search description or notes..."
+                aria-label="Search expenses"
+              />
+            </div>
+
+            <select id="filter-category" aria-label="Filter by category">
+              <option value="all">All Categories</option>
+              <option value="food">Food &amp; Dining</option>
+              <option value="transport">Transport</option>
+              <option value="housing">Housing &amp; Utilities</option>
+              <option value="shopping">Shopping</option>
+              <option value="entertainment">Entertainment</option>
+              <option value="health">Health &amp; Fitness</option>
+              <option value="travel">Travel</option>
+              <option value="other">Other</option>
+            </select>
+
+            <select id="filter-payment" aria-label="Filter by payment mode">
+              <option value="all">All Modes</option>
+              <option value="upi">UPI</option>
+              <option value="cash">Cash</option>
+              <option value="card">Card</option>
+              <option value="netbanking">Net Banking</option>
+            </select>
+
+            <select id="filter-month" aria-label="Filter by month">
+              <option value="all">All Months</option>
+            </select>
+
+            <select id="filter-sort" aria-label="Sort expenses">
+              <option value="date-desc">Newest First</option>
+              <option value="date-asc">Oldest First</option>
+              <option value="amount-desc">Highest Amount</option>
+              <option value="amount-asc">Lowest Amount</option>
+            </select>
+          </div>
+
+          <div id="expense-list-container" class="expense-list" aria-live="polite">
+            <!-- Expense items rendered dynamically -->
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- Edit Expense Modal -->
+  <div id="edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="edit-modal-title">Edit Expense</h3>
+        <button type="button" id="btn-close-edit-modal" class="btn-icon" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="edit-expense-form" novalidate>
+        <input type="hidden" id="edit-expense-id" name="id" />
+
+        <div class="form-group">
+          <label for="edit-title">Description <span class="required-mark">*</span></label>
+          <input type="text" id="edit-title" name="title" maxlength="60" required />
+          <p class="field-error" id="edit-error-title" role="alert"></p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-amount">Amount (INR ₹) <span class="required-mark">*</span></label>
+            <input type="number" id="edit-amount" name="amount" step="0.01" min="0.01" max="10000000" required />
+            <p class="field-error" id="edit-error-amount" role="alert"></p>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-date">Date <span class="required-mark">*</span></label>
+            <input type="date" id="edit-date" name="date" required />
+            <p class="field-error" id="edit-error-date" role="alert"></p>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="edit-category">Category <span class="required-mark">*</span></label>
+            <select id="edit-category" name="category" required>
+              <option value="">Select category</option>
+              <option value="food">Food &amp; Dining</option>
+              <option value="transport">Transport</option>
+              <option value="housing">Housing &amp; Utilities</option>
+              <option value="shopping">Shopping</option>
+              <option value="entertainment">Entertainment</option>
+              <option value="health">Health &amp; Fitness</option>
+              <option value="travel">Travel</option>
+              <option value="other">Other</option>
+            </select>
+            <p class="field-error" id="edit-error-category" role="alert"></p>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-payment">Payment Mode <span class="required-mark">*</span></label>
+            <select id="edit-payment" name="paymentMethod" required>
+              <option value="upi">UPI</option>
+              <option value="cash">Cash</option>
+              <option value="card">Card</option>
+              <option value="netbanking">Net Banking</option>
+            </select>
+            <p class="field-error" id="edit-error-payment" role="alert"></p>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-notes">Notes <span class="optional-label">(optional)</span></label>
+          <textarea id="edit-notes" name="notes" rows="2" maxlength="160"></textarea>
+          <p class="field-error" id="edit-error-notes" role="alert"></p>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-edit" class="btn btn-secondary">Cancel</button>
+          <button type="submit" id="btn-save-edit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Monthly Budget Modal -->
+  <div id="budget-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="budget-modal-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3 id="budget-modal-title">Set Monthly Budget</h3>
+        <button type="button" id="btn-close-budget-modal" class="btn-icon" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="budget-form" novalidate>
+        <div class="form-group">
+          <label for="budget-input">Monthly Target (INR ₹) <span class="required-mark">*</span></label>
+          <input
+            type="number"
+            id="budget-input"
+            name="budget"
+            step="1"
+            min="100"
+            max="100000000"
+            required
+          />
+          <p class="field-error" id="error-budget" role="alert"></p>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-budget" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Budget</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Recurring Bill Modal -->
+  <div id="recurring-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="recurring-modal-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3 id="recurring-modal-title">Add Recurring Bill</h3>
+        <button type="button" id="btn-close-recurring-modal" class="btn-icon" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="recurring-form" novalidate>
+        <div class="form-group">
+          <label for="recurring-title">Bill / Subscription Name <span class="required-mark">*</span></label>
+          <input type="text" id="recurring-title" name="title" maxlength="60" placeholder="e.g., Fiber Wi-Fi, House Rent" required />
+          <p class="field-error" id="recurring-error-title" role="alert"></p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="recurring-amount">Amount (INR ₹) <span class="required-mark">*</span></label>
+            <input type="number" id="recurring-amount" name="amount" step="0.01" min="0.01" max="10000000" required />
+            <p class="field-error" id="recurring-error-amount" role="alert"></p>
+          </div>
+
+          <div class="form-group">
+            <label for="recurring-day">Due Day (1–31) <span class="required-mark">*</span></label>
+            <input type="number" id="recurring-day" name="dueDay" min="1" max="31" value="1" required />
+            <p class="field-error" id="recurring-error-day" role="alert"></p>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="recurring-category">Category <span class="required-mark">*</span></label>
+            <select id="recurring-category" name="category" required>
+              <option value="housing">Housing &amp; Utilities</option>
+              <option value="entertainment">Entertainment</option>
+              <option value="health">Health &amp; Fitness</option>
+              <option value="transport">Transport</option>
+              <option value="food">Food &amp; Dining</option>
+              <option value="shopping">Shopping</option>
+              <option value="travel">Travel</option>
+              <option value="other">Other</option>
+            </select>
+            <p class="field-error" id="recurring-error-category" role="alert"></p>
+          </div>
+
+          <div class="form-group">
+            <label for="recurring-payment">Payment Mode <span class="required-mark">*</span></label>
+            <select id="recurring-payment" name="paymentMethod" required>
+              <option value="upi">UPI</option>
+              <option value="netbanking">Net Banking</option>
+              <option value="card">Card</option>
+              <option value="cash">Cash</option>
+            </select>
+            <p class="field-error" id="recurring-error-payment" role="alert"></p>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-recurring" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Bill</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3 id="confirm-modal-title">Confirm Action</h3>
+        <button type="button" id="btn-close-confirm-modal" class="btn-icon" aria-label="Close modal">&times;</button>
+      </div>
+      <p id="confirm-modal-message" class="confirm-message"></p>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-confirm" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="btn-accept-confirm" class="btn btn-danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    if (window.location.protocol === "file:") {
+      const fallbackScript = document.createElement("script");
+      fallbackScript.src = "js/app.bundle.js";
+      document.body.appendChild(fallbackScript);
+    } else {
+      const moduleScript = document.createElement("script");
+      moduleScript.type = "module";
+      moduleScript.src = "js/app.js";
+      document.body.appendChild(moduleScript);
+    }
+  </script>
+</body>
+</html>
