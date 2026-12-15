@@ -2,7 +2,7 @@
 
 An interactive, modular personal expense tracker built with vanilla JavaScript (ES Modules), DOM manipulation, custom form validation, browser Local Storage persistence, and Fetch API (`async/await`) integration.
 
-## Features
+## Features 
 
 - **Expense Entry & Validation**: Add expenses with description, amount (USD), category, date, and optional notes. Includes real-time and submit-time validation with accessible inline error messages.
 - **Expense List (Add / Edit / Delete)**: Search by description or notes, filter by category or month, sort by date or amount, edit entries via a modal dialog, and delete with confirmation.
